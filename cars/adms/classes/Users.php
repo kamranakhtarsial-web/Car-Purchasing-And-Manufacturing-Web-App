@@ -1,253 +1,161 @@
 <?php
 require_once('../config.php');
-Class Users extends DBConnection {
-	private $settings;
-	public function __construct(){
-		global $_settings;
-		$this->settings = $_settings;
-		parent::__construct();
-	}
-	public function __destruct(){
-		parent::__destruct();
-	}
-	public function save_users(){
-		if(empty($_POST['password']))
-			unset($_POST['password']);
-		else
-		$_POST['password'] = md5($_POST['password']);
-		extract($_POST);
-		$data = '';
-		foreach($_POST as $k => $v){
-			if(!in_array($k,array('id'))){
-				if(!empty($data)) $data .=" , ";
-				$data .= " {$k} = '{$v}' ";
-			}
-		}
-		if(empty($id)){
-			$qry = $this->conn->query("INSERT INTO users set {$data}");
-			if($qry){
-				$id=$this->conn->insert_id;
-				$this->settings->set_flashdata('success','User Details successfully saved.');
-				foreach($_POST as $k => $v){
-					if($k != 'id'){
-						if(!empty($data)) $data .=" , ";
-						if($this->settings->userdata('id') == $id)
-						$this->settings->set_userdata($k,$v);
-					}
-				}
-				if(!empty($_FILES['img']['tmp_name'])){
-					if(!is_dir(base_app."uploads/avatars"))
-						mkdir(base_app."uploads/avatars");
-					$ext = pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION);
-					$fname = "uploads/avatars/$id.png";
-					$accept = array('image/jpeg','image/png');
-					if(!in_array($_FILES['img']['type'],$accept)){
-						$err = "Image file type is invalid";
-					}
-					if($_FILES['img']['type'] == 'image/jpeg')
-						$uploadfile = imagecreatefromjpeg($_FILES['img']['tmp_name']);
-					elseif($_FILES['img']['type'] == 'image/png')
-						$uploadfile = imagecreatefrompng($_FILES['img']['tmp_name']);
-					if(!$uploadfile){
-						$err = "Image is invalid";
-					}
-					$temp = imagescale($uploadfile,200,200);
-					if(is_file(base_app.$fname))
-					unlink(base_app.$fname);
-					$upload =imagepng($temp,base_app.$fname);
-					if($upload){
-						$this->conn->query("UPDATE `users` set `avatar` = CONCAT('{$fname}', '?v=',unix_timestamp(CURRENT_TIMESTAMP)) where id = '{$id}'");
-						if($this->settings->userdata('id') == $id)
-						$this->settings->set_userdata('avatar',$fname."?v=".time());
-					}
+class Users extends DBConnection {
+    private $settings;
 
-					imagedestroy($temp);
-				}
-				return 1;
-			}else{
-				return 2;
-			}
+    public function __construct(){
+        global $_settings;
+        $this->settings = $_settings;
+        parent::__construct();
+    }
 
-		}else{
-			$qry = $this->conn->query("UPDATE users set $data where id = {$id}");
-			if($qry){
-				$this->settings->set_flashdata('success','User Details successfully updated.');
-				foreach($_POST as $k => $v){
-					if($k != 'id'){
-						if(!empty($data)) $data .=" , ";
-						if($this->settings->userdata('id') == $id)
-							$this->settings->set_userdata($k,$v);
-					}
-				}
-				if(!empty($_FILES['img']['tmp_name'])){
-					if(!is_dir(base_app."uploads/avatars"))
-						mkdir(base_app."uploads/avatars");
-					$ext = pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION);
-					$fname = "uploads/avatars/$id.png";
-					$accept = array('image/jpeg','image/png');
-					if(!in_array($_FILES['img']['type'],$accept)){
-						$err = "Image file type is invalid";
-					}
-					if($_FILES['img']['type'] == 'image/jpeg')
-						$uploadfile = imagecreatefromjpeg($_FILES['img']['tmp_name']);
-					elseif($_FILES['img']['type'] == 'image/png')
-						$uploadfile = imagecreatefrompng($_FILES['img']['tmp_name']);
-					if(!$uploadfile){
-						$err = "Image is invalid";
-					}
-					$temp = imagescale($uploadfile,200,200);
-					if(is_file(base_app.$fname))
-					unlink(base_app.$fname);
-					$upload =imagepng($temp,base_app.$fname);
-					if($upload){
-						$this->conn->query("UPDATE `users` set `avatar` = CONCAT('{$fname}', '?v=',unix_timestamp(CURRENT_TIMESTAMP)) where id = '{$id}'");
-						if($this->settings->userdata('id') == $id)
-						$this->settings->set_userdata('avatar',$fname."?v=".time());
-					}
+    public function __destruct(){
+        parent::__destruct();
+    }
 
-					imagedestroy($temp);
-				}
+    private function save_avatar($tmpName, $mimeType, $uid){
+        $allowed = array('image/jpeg', 'image/png', 'image/webp');
+        if(!in_array($mimeType, $allowed)){
+            return false;
+        }
+        $dir = base_app."uploads/avatars";
+        if(!is_dir($dir)){
+            mkdir($dir, 0775, true);
+        }
+        $fname = "uploads/avatars/".$uid.".png";
+        if(function_exists('imagecreatefromjpeg') && function_exists('imagecreatefrompng') && ($mimeType === 'image/jpeg' || $mimeType === 'image/png')){
+            $src = ($mimeType === 'image/jpeg') ? @imagecreatefromjpeg($tmpName) : @imagecreatefrompng($tmpName);
+            if($src){
+                $scaled = @imagescale($src, 200, 200);
+                $target = $scaled ? $scaled : $src;
+                if(is_file(base_app.$fname)){
+                    @unlink(base_app.$fname);
+                }
+                $ok = @imagepng($target, base_app.$fname);
+                unset($target, $src);
+                if($ok){
+                    return $fname;
+                }
+            }
+        }
+        if(is_file(base_app.$fname)){
+            @unlink(base_app.$fname);
+        }
+        if(@move_uploaded_file($tmpName, base_app.$fname) || @copy($tmpName, base_app.$fname)){
+            return $fname;
+        }
+        return false;
+    }
 
-				return 1;
-			}else{
-				return "UPDATE users set $data where id = {$id}";
-			}
-			
-		}
-	}
-	public function delete_users(){
-		extract($_POST);
-		$qry = $this->conn->query("DELETE FROM users where id = $id");
-		if($qry){
-			$this->settings->set_flashdata('success','User Details successfully deleted.');
-			if(is_file(base_app."uploads/avatars/$id.png"))
-				unlink(base_app."uploads/avatars/$id.png");
-			return 1;
-		}else{
-			return false;
-		}
-	}
-	function registration(){
-		if(!empty($_POST['password']))
-			$_POST['password'] = md5($_POST['password']);
-		else
-		unset($_POST['password']);
-		extract($_POST);
-		$main_field = ['firstname', 'middlename', 'lastname', 'gender', 'contact', 'email', 'status', 'password'];
-		$data = "";
-		$check = $this->conn->query("SELECT * FROM `customer_list` where email = '{$email}' ".($id > 0 ? " and id!='{$id}'" : "")." ")->num_rows;
-		if($check > 0){
-			$resp['status'] = 'failed';
-			$resp['msg'] = 'Email already exists.';
-			return json_encode($resp);
-		}
-		foreach($_POST as $k => $v){
-			$v = $this->conn->real_escape_string($v);
-			if(in_array($k, $main_field)){
-				if(!empty($data)) $data .= ", ";
-				$data .= " `{$k}` = '{$v}' ";
-			}
-		}
-		if(empty($id)){
-			$sql = "INSERT INTO `customer_list` set {$data} ";
-		}else{
-			$sql = "UPDATE `customer_list` set {$data} where id = '{$id}' ";
-		}
-		$save = $this->conn->query($sql);
-		if($save){
-			$uid = !empty($id) ? $id : $this->conn->insert_id;
-			$resp['status'] = 'success';
-			$resp['uid'] = $uid;
-			if(!empty($id))
-				$resp['msg'] = 'User Details has been updated successfully';
-			else
-				$resp['msg'] = 'Your Account has been created successfully';
+    public function save_users(){
+        if($this->settings->userdata('id') === null){
+            return 2;
+        }
+        $id = isset($_POST['id']) && is_numeric($_POST['id']) ? (int)$_POST['id'] : 0;
+        $firstname = isset($_POST['firstname']) ? trim((string)$_POST['firstname']) : '';
+        $middlename = isset($_POST['middlename']) ? trim((string)$_POST['middlename']) : '';
+        $lastname = isset($_POST['lastname']) ? trim((string)$_POST['lastname']) : '';
+        $username = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
+        $type = isset($_POST['type']) ? (int)$_POST['type'] : (int)$this->settings->userdata('type');
+        $rawPassword = isset($_POST['password']) ? (string)$_POST['password'] : '';
 
-			if(!empty($_FILES['img']['tmp_name'])){
-				if(!is_dir(base_app."uploads/customers"))
-					mkdir(base_app."uploads/customers");
-				$ext = pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION);
-				$fname = "uploads/customers/$uid.png";
-				$accept = array('image/jpeg','image/png');
-				if(!in_array($_FILES['img']['type'],$accept)){
-					$resp['msg'] = "Image file type is invalid";
-				}
-				if($_FILES['img']['type'] == 'image/jpeg')
-					$uploadfile = imagecreatefromjpeg($_FILES['img']['tmp_name']);
-				elseif($_FILES['img']['type'] == 'image/png')
-					$uploadfile = imagecreatefrompng($_FILES['img']['tmp_name']);
-				if(!$uploadfile){
-					$resp['msg'] = "Image is invalid";
-				}
-				$temp = imagescale($uploadfile,200,200);
-				if(is_file(base_app.$fname))
-				unlink(base_app.$fname);
-				$upload =imagepng($temp,base_app.$fname);
-				if($upload){
-					$this->conn->query("UPDATE `customer_list` set `avatar` = CONCAT('{$fname}', '?v=',unix_timestamp(CURRENT_TIMESTAMP)) where id = '{$uid}'");
-				}
-				imagedestroy($temp);
-			}
-			if(!empty($uid) && $this->settings->userdata('login_type') != 1){
-				$user = $this->conn->query("SELECT * FROM `customer_list` where id = '{$uid}' ");
-				if($user->num_rows > 0){
-					$res = $user->fetch_array();
-					foreach($res as $k => $v){
-						if(!is_numeric($k) && $k != 'password'){
-							$this->settings->set_userdata($k, $v);
-						}
-					}
-					$this->settings->set_userdata('login_type', '2');
-				}
-			}
-		}else{
-			$resp['status'] = 'failed';
-			$resp['msg'] = $this->conn->error;
-			$resp['sql'] = $sql;
-		}
-		if($resp['status'] == 'success' && isset($resp['msg']))
-		$this->settings->set_flashdata('success', $resp['msg']);
-		return json_encode($resp);
-	}
-	public function delete_customer(){
-		extract($_POST);
-		$avatar = $this->conn->query("SELECT avatar FROM customer_list where id = $id");
-		$qry = $this->conn->query("DELETE FROM customer_list where id = $id");
-		if($qry){
-			$this->settings->set_flashdata('success','Customer Details has been deleted successfully.');
-			$resp['status'] = 'success';
-			if($avatar->num_rows > 0){
-				$avatar = explode("?", $avatar->fetch_array()[0])[0];
-				if(is_file(base_app.$avatar)){
-					unlink(base_app.$avatar);
-				}
-			}
-		}else{
-			$resp['status'] = 'failed';
-			$resp['msg'] = $this->conn->error;
-		}
+        if($firstname === '' || $lastname === '' || $username === ''){
+            return 2;
+        }
 
-		return json_encode($resp);
-	}
-	
+        $chk = $this->conn->prepare("SELECT `id` FROM `users` WHERE `username` = ? AND `id` != ?");
+        $chk->bind_param('si', $username, $id);
+        $chk->execute();
+        if($chk->get_result()->num_rows > 0){
+            $chk->close();
+            return 3;
+        }
+        $chk->close();
+
+        if($id === 0){
+            if($rawPassword === ''){
+                return 2;
+            }
+            $hashed = password_hash($rawPassword, PASSWORD_DEFAULT);
+            $stmt = $this->conn->prepare("INSERT INTO `users` (`firstname`, `middlename`, `lastname`, `username`, `password`, `type`) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param('sssssi', $firstname, $middlename, $lastname, $username, $hashed, $type);
+            $ok = $stmt->execute();
+            $uid = $ok ? $this->conn->insert_id : 0;
+            $stmt->close();
+        }else{
+            if($rawPassword !== ''){
+                $hashed = password_hash($rawPassword, PASSWORD_DEFAULT);
+                $stmt = $this->conn->prepare("UPDATE `users` SET `firstname` = ?, `middlename` = ?, `lastname` = ?, `username` = ?, `password` = ?, `type` = ? WHERE `id` = ?");
+                $stmt->bind_param('sssssii', $firstname, $middlename, $lastname, $username, $hashed, $type, $id);
+            }else{
+                $stmt = $this->conn->prepare("UPDATE `users` SET `firstname` = ?, `middlename` = ?, `lastname` = ?, `username` = ?, `type` = ? WHERE `id` = ?");
+                $stmt->bind_param('ssssii', $firstname, $middlename, $lastname, $username, $type, $id);
+            }
+            $ok = $stmt->execute();
+            $uid = $id;
+            $stmt->close();
+        }
+
+        if($ok && $uid > 0){
+            $this->settings->set_flashdata('success', 'User Details successfully saved.');
+            if((int)$this->settings->userdata('id') === $uid){
+                $this->settings->set_userdata('firstname', $firstname);
+                $this->settings->set_userdata('middlename', $middlename);
+                $this->settings->set_userdata('lastname', $lastname);
+                $this->settings->set_userdata('username', $username);
+                $this->settings->set_userdata('type', $type);
+            }
+            if(!empty($_FILES['img']['tmp_name'])){
+                $fname = $this->save_avatar($_FILES['img']['tmp_name'], $_FILES['img']['type'], $uid);
+                if($fname){
+                    $avatarVal = $fname.'?v='.time();
+                    $upd = $this->conn->prepare("UPDATE `users` SET `avatar` = ? WHERE `id` = ?");
+                    $upd->bind_param('si', $avatarVal, $uid);
+                    $upd->execute();
+                    $upd->close();
+                    if((int)$this->settings->userdata('id') === $uid){
+                        $this->settings->set_userdata('avatar', $avatarVal);
+                    }
+                }
+            }
+            return 1;
+        }
+        return 2;
+    }
+
+    public function delete_users(){
+        if($this->settings->userdata('id') === null || (int)$this->settings->userdata('type') !== 1){
+            return 0;
+        }
+        $id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+        if($id <= 0 || $id === (int)$this->settings->userdata('id')){
+            return 0;
+        }
+        $stmt = $this->conn->prepare("DELETE FROM `users` WHERE `id` = ?");
+        $stmt->bind_param('i', $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+        if($ok){
+            $this->settings->set_flashdata('success', 'User Details successfully deleted.');
+            if(is_file(base_app."uploads/avatars/$id.png")){
+                @unlink(base_app."uploads/avatars/$id.png");
+            }
+            return 1;
+        }
+        return 0;
+    }
 }
 
-$users = new users();
+$users = new Users();
 $action = !isset($_GET['f']) ? 'none' : strtolower($_GET['f']);
 switch ($action) {
-	case 'save':
-		echo $users->save_users();
-	break;
-	case 'delete':
-		echo $users->delete_users();
-	break;
-	case 'registration':
-		echo $users->registration();
-	break;
-	case 'delete_customer':
-		echo $users->delete_customer();
-	break;
-	default:
-		// echo $sysset->index();
-		break;
+    case 'save':
+        echo $users->save_users();
+        break;
+    case 'delete':
+        echo $users->delete_users();
+        break;
+    default:
+        break;
 }
+?>

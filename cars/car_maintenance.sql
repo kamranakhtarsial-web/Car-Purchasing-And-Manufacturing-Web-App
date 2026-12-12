@@ -1,106 +1,43 @@
--- phpMyAdmin SQL Dump
--- version 5.2.1
--- https://www.phpmyadmin.net/
---
--- Host: 127.0.0.1
--- Generation Time: Jul 09, 2025 at 06:32 AM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
-
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
 
+CREATE DATABASE IF NOT EXISTS `car_maintenance` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `car_maintenance`;
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
-
---
--- Database: `car_maintenance`
---
-
--- --------------------------------------------------------
-
---
--- Table structure for table `inquiries`
---
-
+DROP TABLE IF EXISTS `inquiries`;
 CREATE TABLE `inquiries` (
-  `id` int(6) UNSIGNED NOT NULL,
-  `name` varchar(50) NOT NULL,
-  `email` varchar(50) NOT NULL,
-  `phone` varchar(20) NOT NULL,
-  `car_make` varchar(30) NOT NULL,
-  `car_model` varchar(30) NOT NULL,
+  `id` int(6) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` varchar(80) NOT NULL,
+  `email` varchar(100) NOT NULL,
+  `phone` varchar(25) NOT NULL,
+  `car_make` varchar(40) NOT NULL,
+  `car_model` varchar(50) NOT NULL,
   `car_year` int(4) NOT NULL,
-  `service_type` varchar(50) NOT NULL,
+  `service_type` varchar(60) NOT NULL,
   `preferred_date` date NOT NULL,
+  `preferred_time` varchar(25) NOT NULL DEFAULT 'morning',
   `message` text DEFAULT NULL,
-  `status` enum('pending','confirmed','completed') DEFAULT 'pending',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+  `status` enum('pending','confirmed','completed') NOT NULL DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `inquiries`
---
+INSERT INTO `inquiries` (`id`, `name`, `email`, `phone`, `car_make`, `car_model`, `car_year`, `service_type`, `preferred_date`, `preferred_time`, `message`, `status`, `created_at`) VALUES
+(1, 'Rafay Mehdi', 'rafay.mehdi@example.pk', '0303-7465512', 'Suzuki', 'Cultus VXL', 2023, 'Oil Change', '2026-12-18', 'morning', 'Synthetic 5W-30 oil change and filter inspection requested.', 'confirmed', '2026-12-10 09:25:03'),
+(2, 'Ayesha Khan', 'ayesha.khan@example.pk', '0321-5558901', 'Toyota', 'Corolla Altis', 2022, 'Brake Inspection', '2026-12-20', 'afternoon', 'Front brake pads squeaking on low speed braking.', 'pending', '2026-12-11 11:40:00'),
+(3, 'Bilal Ahmed', 'bilal.ahmed@example.pk', '0333-9123456', 'Honda', 'Civic RS', 2024, 'Engine Tune-up', '2026-12-15', 'morning', 'Scheduled 20,000 km inspection and wheel alignment.', 'completed', '2026-12-09 08:15:00');
 
-INSERT INTO `inquiries` (`id`, `name`, `email`, `phone`, `car_make`, `car_model`, `car_year`, `service_type`, `preferred_date`, `message`, `status`, `created_at`) VALUES
-(1, 'Rafay Mehdi', '12.bscs.116@gmail.com', '03037465512', 'suzuki', 'cultus', 2023, 'Oil Change', '2025-07-08', 'all ok', 'confirmed', '2025-07-08 14:25:03');
-
--- --------------------------------------------------------
-
---
--- Table structure for table `users`
---
-
+DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
-  `id` int(6) UNSIGNED NOT NULL,
-  `username` varchar(30) NOT NULL,
-  `password` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
-
---
--- Dumping data for table `users`
---
+  `id` int(6) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `users` (`id`, `username`, `password`) VALUES
-(1, 'admin', '$2y$10$1SrtI2BNY1atNR8sW2mcbuWDRCRF2iGjwOahuKM3XLLiuLqLMdV3G');
+(1, 'admin', '$2y$12$43SnsW9JgJMRmFyfmsAFG.sGcINK3Y0fmYwZZbWitAqXN2rQNoUh.');
 
---
--- Indexes for dumped tables
---
-
---
--- Indexes for table `inquiries`
---
-ALTER TABLE `inquiries`
-  ADD PRIMARY KEY (`id`);
-
---
--- Indexes for table `users`
---
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `inquiries`
---
-ALTER TABLE `inquiries`
-  MODIFY `id` int(6) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
---
--- AUTO_INCREMENT for table `users`
---
-ALTER TABLE `users`
-  MODIFY `id` int(6) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 COMMIT;
-
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
