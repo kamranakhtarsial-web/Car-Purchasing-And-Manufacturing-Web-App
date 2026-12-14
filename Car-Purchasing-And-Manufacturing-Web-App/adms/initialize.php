@@ -7,9 +7,13 @@ if(!defined('base_url')){
         $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
         $scheme = $isHttps ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'];
+        if(!empty($_SERVER['HTTP_X_FORWARDED_PROTO'])){
+            $host = preg_replace('/:\d+$/', '', $host);
+        }
         $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
         $prefix = (strpos($scriptName, '/cars/') === 0) ? '/cars/adms/' : '/adms/';
-        define('base_url', $scheme . '://' . $_SERVER['HTTP_HOST'] . $prefix);
+        define('base_url', $scheme . '://' . $host . $prefix);
     }else{
         define('base_url','http://localhost/cars/adms/');
     }

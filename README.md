@@ -1,5 +1,7 @@
 # AutoHub — Car Purchasing, Smart PKR Search & Manufacturing Web App
 
+> **Live Deployment (Railway):** [`car-purchasing-and-manufacturing-web-app-production.up.railway.app`](https://car-purchasing-and-manufacturing-web-app-production.up.railway.app/) · **ADMS Admin Console:** [`/adms/admin/login.php`](https://car-purchasing-and-manufacturing-web-app-production.up.railway.app/adms/admin/login.php)
+
 A full-stack **PHP 8+ & MySQL** dealership, manufacturing lifecycle, and vehicle maintenance platform built with **Bootstrap 5** and **Motion (`motion.dev`)** for Pakistani automotive retail. Features transparent **PKR (Pakistani Rupee)** pricing, an intelligent exact + related budget matching engine, multi-angle vehicle galleries, printable ADMS sales receipts, and integrated workshop booking.
 
 ---
