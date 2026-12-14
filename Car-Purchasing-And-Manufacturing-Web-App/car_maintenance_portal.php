@@ -12,12 +12,13 @@ $dealer = array(
     'location' => 'Lahore, Pakistan'
 );
 
-$servername = "localhost";
-$dbuser = "root";
-$dbpass = "";
-$dbname = "car_maintenance";
+$servername = getenv('MYSQLHOST') ?: "localhost";
+$dbport = (int)(getenv('MYSQLPORT') ?: 3306);
+$dbuser = getenv('MYSQLUSER') ?: "root";
+$dbpass = getenv('MYSQLPASSWORD') !== false ? getenv('MYSQLPASSWORD') : "";
+$dbname = getenv('MAINT_DB_NAME') ?: "car_maintenance";
 
-$conn = @new mysqli($servername, $dbuser, $dbpass);
+$conn = @new mysqli($servername, $dbuser, $dbpass, '', $dbport);
 if ($conn->connect_error) {
     die("Database connection failed: " . htmlspecialchars($conn->connect_error, ENT_QUOTES, 'UTF-8'));
 }

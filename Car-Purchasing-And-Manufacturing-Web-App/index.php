@@ -85,7 +85,12 @@ $vehicles = array();
 $stats = array('available' => 0, 'brands' => 0, 'models' => 0, 'sold' => 0);
 $dbConnected = false;
 
-$conn = @new mysqli('localhost', 'root', '', 'adms_db');
+$dbHost = getenv('MYSQLHOST') ?: 'localhost';
+$dbPort = (int)(getenv('MYSQLPORT') ?: 3306);
+$dbUser = getenv('MYSQLUSER') ?: 'root';
+$dbPass = getenv('MYSQLPASSWORD') !== false ? getenv('MYSQLPASSWORD') : '';
+$dbName = getenv('ADMS_DB_NAME') ?: 'adms_db';
+$conn = @new mysqli($dbHost, $dbUser, $dbPass, $dbName, $dbPort);
 if(!$conn->connect_error){
     $dbConnected = true;
     $conn->set_charset('utf8mb4');
